@@ -1,10 +1,14 @@
 # Last Echo
 
 A one-button platformer for iOS and Android where failure is progress: every
-failed attempt leaves a **solid echo** where it ended. Stand on echoes, bridge
-spikes with them, park them on pressure plates.
+failed attempt leaves a **solid echo** where it ended. Echoes fall onto whatever
+is below them. Stand on echoes, bridge spikes with them, park them on pressure
+plates, or press ECHO in mid-air to drop one exactly where you want it.
 
-> Prototype stage: World 1 is complete with 15 levels; progress and best stars are saved on the device.
+> Prototype stage. World 1 (First Echoes): 15 levels. World 2 (Fading Echoes):
+> first 5 levels, which add an echo limit per level: once it is reached, the
+> oldest echo fades and anything resting on it falls. Progress and best stars
+> are saved on the device.
 
 ## Controls
 
@@ -43,6 +47,10 @@ tests/playtest.gd       headless bot that beats every level at par
   triggers. Nothing depends on node processing order.
 - **Echo replay is playback, not re-simulation.** Each echo stores the recorded
   positions of its attempt, so the trail looks the same on every device.
+- **Echo falls are resolved on the tile grid, not by physics.** `_settle_echoes()`
+  drops every echo onto the highest wall, door or echo below it, lowest first,
+  so stacks collapse correctly when the echo underneath fades. Only the drawing
+  animates the fall.
 - **Echoes become solid only once the player is clear of them**, so an echo at
   the spawn point can't trap or launch the player.
 - **Triggers are plain `Rect2` checks** (spikes, plates, goal), not `Area2D`
@@ -53,7 +61,9 @@ tests/playtest.gd       headless bot that beats every level at par
 Add an entry to `scripts/level_data.gd`. Legend:
 `#` wall, `^` spikes, `S` start, `G` goal, `_` plate, `D` door (open while
 every plate is held). Every map must be 18 rows of 32 characters. Give each
-level a unique `id` and never change it: it keys the save file.
+level a unique `id` and never change it: it keys the save file. Optional
+`"limit": n` allows at most n echoes at once. Levels are grouped into worlds of
+`WORLD_SIZE` (15) in list order; world names live in `LevelData.WORLDS`.
 
 Reach with a full jump (computed from the player constants, confirmed by the bot):
 

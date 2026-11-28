@@ -1,6 +1,11 @@
 ## Game loop: owns the tick order so every attempt is reproducible.
 ##   1. read latched input   2. step player   3. record position
 ##   4. step echoes          5. evaluate plates/doors, spikes, goal, fall
+##
+## Echoes obey gravity: a new echo falls onto whatever is below it, and when
+## the level's echo limit makes the oldest one fade, anything resting on it
+## falls too. Falls are resolved instantly on the tile grid, so physics never
+## depends on frame timing.
 extends Node2D
 
 enum State { MENU, PLAYING, DYING, WON }
@@ -8,6 +13,7 @@ enum State { MENU, PLAYING, DYING, WON }
 const DEATH_PAUSE := 0.25
 const FALL_LIMIT := 760.0
 const MENU_COLUMNS := 5
+const SUPPORT_EPSILON := 0.5
 
 var level_index := 0
 var state := State.MENU
@@ -32,6 +38,10 @@ var _stars_view: Control
 var _stars := 0
 var _menu: Control
 var _menu_grid: GridContainer
+var _menu_world := 0
+var _world_title: Label
+var _prev_world: Button
+var _next_world: Button
 
 
 func _ready() -> void:
@@ -50,11 +60,21 @@ static func stars_for(used: int, par: int) -> int:
 # --- Level lifecycle ---------------------------------------------------------
 
 func show_menu() -> void:
+	var resume_world := LevelData.world_of(level_index) if level else _latest_world()
 	_clear_level()
 	state = State.MENU
 	_play_ui.hide()
+	_menu_world = resume_world
 	_refresh_menu()
 	_menu.show()
+
+
+func _latest_world() -> int:
+	var latest := 0
+	for i in LevelData.LEVELS.size():
+		if SaveData.is_unlocked(i):
+			latest = i
+	return LevelData.world_of(latest)
 
 
 func load_level(index: int) -> void:
@@ -105,16 +125,41 @@ func die() -> void:
 		return
 	state = State.DYING
 	echoes_used += 1
+	var limit: int = LevelData.LEVELS[level_index].get("limit", 0)
+	if limit > 0 and echoes.size() >= limit:
+		echoes.pop_front().queue_free()
 	var echo := Echo.new()
 	add_child(echo)
 	move_child(echo, level.get_index() + 1)  # draw behind the player
 	echo.setup(player.position, recording)
 	echoes.append(echo)
+	_settle_echoes()
+	for i in echoes.size():
+		echoes[i].doomed = limit > 0 and echoes.size() >= limit and i == 0
 	player.hide()
 	_update_title()
 	await get_tree().create_timer(DEATH_PAUSE).timeout
 	if state == State.DYING:
 		start_attempt()
+
+
+## Drops every echo onto the highest support below it: walls, doors or other
+## echoes. Lowest echoes settle first, so stacks collapse correctly when an
+## echo underneath fades.
+func _settle_echoes() -> void:
+	var order := echoes.duplicate()
+	order.sort_custom(func(a: Echo, b: Echo) -> bool: return a.final_pos.y > b.final_pos.y)
+	var settled: Array[Rect2] = []
+	for e: Echo in order:
+		var r := e.rect()
+		var land_y := INF
+		for s in level.wall_rects + level.door_rects + settled:
+			var overlaps_x := s.position.x < r.end.x - SUPPORT_EPSILON and s.end.x > r.position.x + SUPPORT_EPSILON
+			if overlaps_x and s.position.y >= r.end.y - SUPPORT_EPSILON:
+				land_y = minf(land_y, s.position.y)
+		if land_y < INF:
+			e.move_to(Vector2(r.get_center().x, land_y - Player.SIZE * 0.5))
+		settled.append(e.rect())
 
 
 func win() -> void:
@@ -288,26 +333,28 @@ func _build_menu() -> void:
 	_menu = _make_layer()
 	_hud.add_child(_menu)
 
-	var title := _make_label(64, Palette.PLAYER)
+	var title := _make_label(56, Palette.PLAYER)
 	title.text = "LAST ECHO"
-	title.position = Vector2(0, 60)
-	title.size = Vector2(1280, 80)
+	title.position = Vector2(0, 36)
+	title.size = Vector2(1280, 70)
 	_menu.add_child(title)
 
-	var sub := _make_label(22, Color(Palette.TEXT, 0.6))
-	sub.text = "Every failure leaves a solid echo."
-	sub.position = Vector2(0, 140)
-	sub.size = Vector2(1280, 32)
-	_menu.add_child(sub)
+	_world_title = _make_label(26, Palette.TEXT)
+	_world_title.position = Vector2(0, 118)
+	_world_title.size = Vector2(1280, 36)
+	_menu.add_child(_world_title)
 
 	_menu_grid = GridContainer.new()
 	_menu_grid.columns = MENU_COLUMNS
 	_menu_grid.add_theme_constant_override("h_separation", 24)
 	_menu_grid.add_theme_constant_override("v_separation", 24)
 	_menu.add_child(_menu_grid)
+	var grid_width := MENU_COLUMNS * 150 + (MENU_COLUMNS - 1) * 24
+	_menu_grid.position = Vector2((1280 - grid_width) * 0.5, 186)
 
+	# One tile per level; _refresh_menu shows only the current world's.
 	for i in LevelData.LEVELS.size():
-		var b := _make_button(_menu_grid, str(i + 1), Vector2.ZERO, Vector2(150, 120), 40)
+		var b := _make_button(_menu_grid, str(LevelData.index_in_world(i) + 1), Vector2.ZERO, Vector2(150, 120), 40)
 		b.custom_minimum_size = Vector2(150, 120)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.pressed.connect(load_level.bind(i))
@@ -318,18 +365,45 @@ func _build_menu() -> void:
 			_draw_stars(stars, Vector2(75, 98), SaveData.best_stars(level_id), 10.0, 26.0))
 		b.add_child(stars)
 
-	var rows := ceili(LevelData.LEVELS.size() / float(MENU_COLUMNS))
-	var grid_size := Vector2(MENU_COLUMNS * 150 + (MENU_COLUMNS - 1) * 24, rows * 120 + (rows - 1) * 24)
-	_menu_grid.position = Vector2((1280 - grid_size.x) * 0.5, 210)
+	# Arrows flank the world title, so they stay put however many rows a world has.
+	_prev_world = _make_arrow_button(Vector2(640 - 240 - 56, 100), -1)
+	_next_world = _make_arrow_button(Vector2(640 + 240, 100), 1)
+
+
+func _make_arrow_button(pos: Vector2, direction: int) -> Button:
+	var b := _make_button(_menu, "", pos, Vector2(56, 56), 24)
+	b.pressed.connect(func() -> void:
+		_menu_world = clampi(_menu_world + direction, 0, LevelData.WORLDS.size() - 1)
+		_refresh_menu())
+	var icon := _make_canvas(Vector2.ZERO)
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.draw.connect(func() -> void:
+		var c := Vector2(28, 28)
+		var d := float(direction)
+		icon.draw_colored_polygon(PackedVector2Array([
+			c + Vector2(12 * d, 0), c + Vector2(-8 * d, -14), c + Vector2(-8 * d, 14),
+		]), Palette.TEXT))
+	b.add_child(icon)
+	return b
 
 
 func _refresh_menu() -> void:
+	var world: Dictionary = LevelData.WORLDS[_menu_world]
+	_world_title.text = "World %d: %s" % [_menu_world + 1, world["name"]]
 	for i in _menu_grid.get_child_count():
 		var b := _menu_grid.get_child(i) as Button
+		b.visible = LevelData.world_of(i) == _menu_world
 		var unlocked := SaveData.is_unlocked(i)
 		b.disabled = not unlocked
 		b.modulate = Color.WHITE if unlocked else Color(1, 1, 1, 0.3)
 		b.get_child(0).queue_redraw()
+	_set_arrow(_prev_world, _menu_world > 0)
+	_set_arrow(_next_world, _menu_world < LevelData.WORLDS.size() - 1)
+
+
+func _set_arrow(b: Button, enabled: bool) -> void:
+	b.disabled = not enabled
+	b.modulate = Color.WHITE if enabled else Color(1, 1, 1, 0.2)
 
 
 # --- Widgets -----------------------------------------------------------------
@@ -418,5 +492,9 @@ func _draw_stars(c: Control, center: Vector2, filled: int, radius: float, spacin
 
 func _update_title() -> void:
 	var data: Dictionary = LevelData.LEVELS[level_index]
-	_title.text = "%d. %s     Echoes: %d  (par %d)" % [
-		level_index + 1, data["name"], echoes_used, data["par"]]
+	var text := "%s. %s     Echoes: %d  (par %d)" % [
+		LevelData.label_of(level_index), data["name"], echoes_used, data["par"]]
+	var limit: int = data.get("limit", 0)
+	if limit > 0:
+		text += "     Max %d at once" % limit
+	_title.text = text

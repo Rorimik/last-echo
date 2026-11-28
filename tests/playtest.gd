@@ -7,6 +7,7 @@
 ##   ["jump_blocked", hold]   jump once the player is stuck against something
 ##   ["echo_blocked"]         press ECHO once the player is stuck against something
 ##   ["echo_x", x]            press ECHO when centre x >= x and standing on something
+##   ["echo_air_x", x]        press ECHO when centre x >= x while in the air
 extends SceneTree
 
 const PLANS := [
@@ -91,6 +92,35 @@ const PLANS := [
 		[["jump", 175, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["echo_blocked"]],
 		[["jump", 175, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
 	],
+	# ---- World 2 ----
+	# 2-1 Drop It
+	[
+		[["jump", 336, 30], ["echo_air_x", 420]],
+		[["jump", 310, 8], ["jump_on_echo", 0, 30]],
+	],
+	# 2-2 Two at a Time
+	[
+		[],
+		[["jump", 300, 4], ["jump_on_echo", 0, 30]],
+		[["jump", 300, 4], ["jump_on_echo", 0, 30], ["jump_on_echo", 1, 30]],
+	],
+	# 2-3 Double Duty
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 4], ["jump_blocked", 30]],
+	],
+	# 2-4 Recycle: echo A blocks the tunnel until echo B makes it fade
+	[
+		[["echo_x", 340]],
+		[["jump_blocked", 4], ["jump_blocked", 30], ["echo_x", 500]],
+		[],
+	],
+	# 2-5 Juggle: jump early so the first echo lands mid-field
+	[
+		[["jump", 364, 30]],
+		[["jump", 364, 30], ["jump_on_echo", 0, 30]],
+		[["jump", 364, 30], ["jump_on_echo", 0, 30], ["jump_blocked", 30]],
+	],
 ]
 
 var game
@@ -115,7 +145,7 @@ func _initialize() -> void:
 
 func _tick() -> void:
 	ticks += 1
-	if ticks > 60 * 60 * 3:
+	if ticks > 60 * 60:  # one simulated minute per level
 		print("TIMEOUT at level %d, player %s, door_open=%s" % [level_i + 1, game.player.position, game.level.door_open]); quit(1); return
 	if game.player == null:
 		return
@@ -125,6 +155,7 @@ func _tick() -> void:
 		print("Level %d %-20s WON  echoes=%d par=%d %s" % [level_i + 1, LevelData.LEVELS[level_i]["name"], game.echoes_used, par, "OK" if ok else "OVER PAR"])
 		if not ok: failures += 1
 		level_i += 1
+		ticks = 0
 		if level_i >= PLANS.size():
 			print("FAILURES: %d" % failures)
 			quit(failures)
@@ -157,9 +188,10 @@ func _maybe_screenshot() -> void:
 
 
 func _new_attempt(a: int) -> void:
+	if hold > 0:
+		game._on_jump_input(false)  # release a jump still held when the attempt ended
 	attempt = a; ev = 0; hold = 0; stuck = 0
 	last_echoes = 0 if a == 0 else last_echoes
-	if hold > 0: game._on_jump_input(false)
 
 
 func _drive() -> void:
@@ -187,6 +219,8 @@ func _drive() -> void:
 			fire = stuck > 3 and p.is_on_floor()
 		"echo_x":
 			fire = p.position.x >= e[1] and p.is_on_floor()
+		"echo_air_x":
+			fire = p.position.x >= e[1] and not p.is_on_floor()
 	if not fire:
 		return
 	ev += 1
