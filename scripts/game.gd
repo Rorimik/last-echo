@@ -26,6 +26,8 @@ var _title: Label
 var _hint: Label
 var _win_panel: PanelContainer
 var _win_label: Label
+var _stars_view: Control
+var _stars := 0
 
 
 func _ready() -> void:
@@ -92,10 +94,10 @@ func die() -> void:
 func win() -> void:
 	state = State.WON
 	var par: int = LevelData.LEVELS[level_index]["par"]
-	var stars := 3 if echoes_used <= par else (2 if echoes_used <= par + 2 else 1)
-	_win_label.text = "%s\n\nEchoes used: %d   (par %d)\n%s\n\nTap to continue" % [
-		LevelData.LEVELS[level_index]["name"], echoes_used, par,
-		"★".repeat(stars) + "☆".repeat(3 - stars)]
+	_stars = 3 if echoes_used <= par else (2 if echoes_used <= par + 2 else 1)
+	_win_label.text = "%s\n\nEchoes used: %d   (par %d)" % [
+		LevelData.LEVELS[level_index]["name"], echoes_used, par]
+	_stars_view.queue_redraw()
 	_win_panel.show()
 
 
@@ -191,8 +193,15 @@ func _build_hud() -> void:
 	_hint.add_theme_color_override("font_color", Color(Palette.TEXT, 0.6))
 	_hud.add_child(_hint)
 
-	var reset := _make_button("↺", Vector2(1280 - 56 - 72, 16), Vector2(72, 72), 36)
+	# Icons are drawn as shapes, not glyphs: the web export has no system
+	# font fallback, so symbols like ↺ or ★ would render as empty boxes.
+	var reset := _make_button("", Vector2(1280 - 56 - 72, 16), Vector2(72, 72), 36)
 	reset.pressed.connect(_on_reset_button)
+	var reset_icon := Control.new()
+	reset_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reset_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	reset_icon.draw.connect(func() -> void: _draw_reset_icon(reset_icon, Vector2(36, 36)))
+	reset.add_child(reset_icon)
 
 	# Lives in the floor strip (rows 16-17) so it never covers the play area.
 	var echo := _make_button("ECHO", Vector2(1280 - 48 - 240, 646), Vector2(240, 66), 28)
@@ -210,14 +219,62 @@ func _build_hud() -> void:
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(12)
 	_win_panel.add_theme_stylebox_override("panel", style)
-	_win_label = Label.new()
-	_win_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_win_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_win_label.add_theme_font_size_override("font_size", 28)
-	_win_label.add_theme_color_override("font_color", Palette.TEXT)
-	_win_panel.add_child(_win_label)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 16)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_win_panel.add_child(box)
+	_win_label = _make_label(28, Palette.TEXT)
+	box.add_child(_win_label)
+	_stars_view = Control.new()
+	_stars_view.custom_minimum_size = Vector2(200, 56)
+	_stars_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stars_view.draw.connect(_draw_stars)
+	box.add_child(_stars_view)
+	var cont := _make_label(24, Color(Palette.TEXT, 0.7))
+	cont.text = "Tap to continue"
+	box.add_child(cont)
 	_hud.add_child(_win_panel)
 	_win_panel.hide()
+
+
+func _make_label(font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _draw_reset_icon(c: Control, center: Vector2) -> void:
+	var r := 16.0
+	var start := deg_to_rad(-60.0)
+	var end := deg_to_rad(240.0)
+	c.draw_arc(center, r, start, end, 32, Palette.TEXT, 4.0, true)
+	# Arrowhead at the start of the arc, pointing back along it.
+	var tip := center + Vector2.from_angle(start) * r
+	var tangent := Vector2.from_angle(start - PI * 0.5)
+	var normal := Vector2.from_angle(start)
+	c.draw_colored_polygon(PackedVector2Array([
+		tip + tangent * 9.0,
+		tip - normal * 8.0 - tangent * 3.0,
+		tip + normal * 8.0 - tangent * 3.0,
+	]), Palette.TEXT)
+
+
+func _draw_stars() -> void:
+	var size := _stars_view.size
+	for i in 3:
+		var center := Vector2(size.x * 0.5 + (i - 1) * 60.0, size.y * 0.5)
+		var pts := PackedVector2Array()
+		for k in 10:
+			var radius := 24.0 if k % 2 == 0 else 10.0
+			pts.append(center + Vector2.from_angle(-PI * 0.5 + k * PI / 5.0) * radius)
+		if i < _stars:
+			_stars_view.draw_colored_polygon(pts, Palette.GOAL)
+		else:
+			pts.append(pts[0])
+			_stars_view.draw_polyline(pts, Color(Palette.GOAL, 0.5), 2.0, true)
 
 
 func _make_button(text: String, pos: Vector2, size: Vector2, font_size: int) -> Button:
