@@ -121,6 +121,69 @@ const PLANS := [
 		[["jump", 364, 30], ["jump_on_echo", 0, 30]],
 		[["jump", 364, 30], ["jump_on_echo", 0, 30], ["jump_blocked", 30]],
 	],
+	# 2-6 Tight Budget
+	[
+		[],
+		[["jump", 179, 4], ["jump_on_echo", 0, 30], ["echo_x", 578]],
+		[["jump", 179, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30]],
+	],
+	# 2-7 Double Stack
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 2-8 Drop and Climb
+	[
+		[["jump", 296, 30], ["echo_air_x", 380]],
+		[["jump", 278, 4], ["jump_on_echo", 0, 30], ["echo_blocked"]],
+		[["jump", 278, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 4], ["jump_blocked", 30]],
+	],
+	# 2-9 Spike Stack
+	[
+		[["jump", 490, 30]],
+		[["jump", 490, 30], ["echo_blocked"]],
+		[["jump", 490, 30], ["jump_blocked", 30]],
+	],
+	# 2-10 Recycle Bin
+	[
+		[["jump", 176, 30], ["echo_air_x", 300]],
+		[["jump", 176, 30], ["jump_blocked", 30], ["echo_x", 578]],
+		[["jump", 176, 30]],
+	],
+	# 2-11 Skyscraper
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 2-12 Long Way Up
+	[
+		[["jump", 292, 30]],
+		[["jump", 292, 30], ["jump_blocked", 30], ["echo_x", 660]],
+		[["jump", 292, 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 2-13 Order Matters: step first, plate second, bridge last (the step fades)
+	[
+		[["echo_x", 182]],
+		[["jump_blocked", 4], ["jump_blocked", 30], ["echo_x", 300]],
+		[["jump_blocked", 4], ["jump_blocked", 30], ["jump_blocked", 30]],
+		[["jump", 379, 4], ["jump_on_echo", 1, 30]],
+	],
+	# 2-14 Plates Apart
+	[
+		[["echo_x", 260]],
+		[["jump_blocked", 30], ["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 4], ["jump_blocked", 30]],
+	],
+	# 2-15 Fade Out
+	[
+		[["echo_x", 182]],
+		[["jump_blocked", 4], ["jump_blocked", 30], ["echo_x", 300]],
+		[["jump_blocked", 4], ["jump_blocked", 30], ["jump_blocked", 30], ["jump", 490, 30]],
+		[["jump", 490, 30], ["jump_blocked", 30]],
+	],
 ]
 
 var game

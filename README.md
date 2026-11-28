@@ -6,9 +6,9 @@ is below them. Stand on echoes, bridge spikes with them, park them on pressure
 plates, or press ECHO in mid-air to drop one exactly where you want it.
 
 > Prototype stage. World 1 (First Echoes): 15 levels. World 2 (Fading Echoes):
-> first 5 levels, which add an echo limit per level: once it is reached, the
-> oldest echo fades and anything resting on it falls. Progress and best stars
-> are saved on the device.
+> 15 levels that add an echo limit per level: once it is reached, the oldest
+> echo fades and anything resting on it falls. Progress and best stars are
+> saved on the device.
 
 ## Controls
 
