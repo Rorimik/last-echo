@@ -310,7 +310,6 @@ func _build_menu() -> void:
 		var b := _make_button(_menu_grid, str(i + 1), Vector2.ZERO, Vector2(150, 120), 40)
 		b.custom_minimum_size = Vector2(150, 120)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.pressed.connect(load_level.bind(i))
 		var stars := _make_canvas(Vector2.ZERO)
 		stars.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -371,7 +370,10 @@ func _make_button(parent: Control, text: String, pos: Vector2, size: Vector2, fo
 	normal.set_corner_radius_all(int(minf(minf(size.x, size.y) * 0.5 - 1, 36)))
 	normal.anti_aliasing = false
 	if size.y >= 100:
-		normal.content_margin_bottom = 36  # leave room for the stars under the number
+		# Level tiles: explicit margins keep them at their set height and
+		# leave room for the stars under the number.
+		normal.content_margin_top = 4
+		normal.content_margin_bottom = 36
 	var pressed := normal.duplicate()
 	pressed.bg_color = Color(Palette.PLAYER, 0.35)
 	b.add_theme_stylebox_override("normal", normal)

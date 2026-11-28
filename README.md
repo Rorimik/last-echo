@@ -4,7 +4,7 @@ A one-button platformer for iOS and Android where failure is progress: every
 failed attempt leaves a **solid echo** where it ended. Stand on echoes, bridge
 spikes with them, park them on pressure plates.
 
-> Prototype stage: World 1 has 10 levels; progress and best stars are saved on the device.
+> Prototype stage: World 1 is complete with 15 levels; progress and best stars are saved on the device.
 
 ## Controls
 

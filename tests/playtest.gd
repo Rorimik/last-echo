@@ -6,7 +6,7 @@
 ##   ["jump_on_echo", n, hold] jump when centre x >= right edge of echo n (n-th oldest)
 ##   ["jump_blocked", hold]   jump once the player is stuck against something
 ##   ["echo_blocked"]         press ECHO once the player is stuck against something
-##   ["echo_x", x]            press ECHO when centre x >= x
+##   ["echo_x", x]            press ECHO when centre x >= x and standing on something
 extends SceneTree
 
 const PLANS := [
@@ -60,6 +60,36 @@ const PLANS := [
 		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["echo_x", 460]],
 		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30], ["echo_blocked"]],
 		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 11 Ledge
+	[
+		[["jump", 420, 30], ["echo_blocked"]],
+		[["jump", 420, 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 12 High Switch
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 30], ["echo_x", 455]],
+		[["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 13 Two Jobs: jump early so you die against the wall, not at the edge
+	[
+		[["jump", 460, 30]],
+		[["jump", 460, 30], ["jump_blocked", 30]],
+	],
+	# 14 Up and Over
+	[
+		[["jump", 220, 30], ["echo_x", 380]],
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 15 The Last Echo
+	[
+		[["jump", 175, 30]],
+		[["jump", 175, 30], ["jump_blocked", 30], ["echo_x", 500]],
+		[["jump", 175, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["echo_x", 620]],
+		[["jump", 175, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["echo_blocked"]],
+		[["jump", 175, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
 	],
 ]
 
@@ -156,7 +186,7 @@ func _drive() -> void:
 		"echo_blocked", "echo_blocked_after_jump":
 			fire = stuck > 3 and p.is_on_floor()
 		"echo_x":
-			fire = p.position.x >= e[1]
+			fire = p.position.x >= e[1] and p.is_on_floor()
 	if not fire:
 		return
 	ev += 1
