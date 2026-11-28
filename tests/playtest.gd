@@ -4,6 +4,7 @@
 ## Plan events per attempt:
 ##   ["jump", x, hold_ticks]  jump when player centre x >= x
 ##   ["jump_on_echo", n, hold] jump when centre x >= right edge of echo n (n-th oldest)
+##   ["jump_blocked", hold]   jump once the player is stuck against something
 ##   ["echo_blocked"]         press ECHO once the player is stuck against something
 ##   ["echo_x", x]            press ECHO when centre x >= x
 extends SceneTree
@@ -28,6 +29,38 @@ const PLANS := [
 		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
 		[["jump", 480, 30], ["jump_blocked", 30]],
 	],
+	# 6 Bridge and Wall
+	[
+		[],
+		[["jump", 220, 4], ["jump_on_echo", 0, 30], ["echo_blocked"]],
+		[["jump", 220, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 7 Plate Beyond
+	[
+		[],
+		[["jump", 140, 4], ["jump_on_echo", 0, 30], ["echo_x", 540]],
+		[["jump", 140, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30]],
+	],
+	# 8 Two Plates
+	[
+		[["echo_x", 340]],
+		[["jump_blocked", 30], ["echo_x", 580]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 9 Stairway
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 30], ["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 10 Everything at Once
+	[
+		[],
+		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["echo_x", 460]],
+		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30], ["echo_blocked"]],
+		[["jump", 100, 4], ["jump_on_echo", 0, 30], ["jump_blocked", 30], ["jump_blocked", 30], ["jump_blocked", 30]],
+	],
 ]
 
 var game
@@ -43,8 +76,10 @@ var last_echoes := 0
 
 
 func _initialize() -> void:
+	SaveData.enabled = false
 	game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
+	game.ready.connect(func() -> void: game.load_level(0))
 	physics_frame.connect(_tick)
 
 
@@ -57,7 +92,7 @@ func _tick() -> void:
 	if game.state == game.State.WON:
 		var par: int = LevelData.LEVELS[level_i]["par"]
 		var ok: bool = game.echoes_used <= par
-		print("Level %d %-18s WON  echoes=%d par=%d %s" % [level_i + 1, LevelData.LEVELS[level_i]["name"], game.echoes_used, par, "OK" if ok else "OVER PAR"])
+		print("Level %d %-20s WON  echoes=%d par=%d %s" % [level_i + 1, LevelData.LEVELS[level_i]["name"], game.echoes_used, par, "OK" if ok else "OVER PAR"])
 		if not ok: failures += 1
 		level_i += 1
 		if level_i >= PLANS.size():

@@ -4,7 +4,7 @@ A one-button platformer for iOS and Android where failure is progress: every
 failed attempt leaves a **solid echo** where it ended. Stand on echoes, bridge
 spikes with them, park them on pressure plates.
 
-> Prototype stage: 5 levels to validate the core mechanic.
+> Prototype stage: World 1 has 10 levels; progress and best stars are saved on the device.
 
 ## Controls
 
@@ -13,6 +13,7 @@ spikes with them, park them on pressure plates.
 | Jump (hold = higher) | tap anywhere | Space / W / ↑ |
 | Leave an echo here | **ECHO** button | E |
 | Restart level (clears echoes) | ↺ button | R |
+| Back to level select | **LEVELS** button | Esc |
 
 The runner moves right on its own and stops against walls.
 
@@ -25,11 +26,12 @@ The runner moves right on its own and stops against walls.
 
 ```
 scenes/main.tscn        entry scene (just hosts game.gd)
-scripts/game.gd         game loop, tick order, HUD, level flow
+scripts/game.gd         game loop, tick order, HUD, level select, level flow
 scripts/player.gd       runner physics (coyote time, jump buffer, variable jump)
 scripts/echo.gd         solid echo + replay trail of a failed attempt
 scripts/level.gd        builds geometry and trigger rects from ASCII maps
 scripts/level_data.gd   the levels (ASCII, 32x18 tiles of 40 px)
+scripts/save_data.gd    best stars per level (user://save.cfg), unlock rule
 scripts/palette.gd      colours
 tests/playtest.gd       headless bot that beats every level at par
 ```
@@ -49,11 +51,18 @@ tests/playtest.gd       headless bot that beats every level at par
 ### Adding a level
 
 Add an entry to `scripts/level_data.gd`. Legend:
-`#` wall, `^` spikes, `S` start, `G` goal, `_` plate, `D` door (open while any
-plate is pressed). Every map must be 18 rows of 32 characters.
+`#` wall, `^` spikes, `S` start, `G` goal, `_` plate, `D` door (open while
+every plate is held). Every map must be 18 rows of 32 characters. Give each
+level a unique `id` and never change it: it keys the save file.
 
-Tuning reference: a full jump is about 109 px high (2.7 tiles) and about 145 px
-long; an echo is 36 px tall.
+Reach with a full jump (computed from the player constants, confirmed by the bot):
+
+| Obstacle | no echo | 1 echo | 2 echoes | 3 echoes |
+|---|---|---|---|---|
+| Wall height | 2 tiles | 3 | 4 | 5 |
+| Spike strip width | 2 tiles | 3 (echo at its edge) | ~7 (bridge) | |
+
+Pick obstacle sizes from this table so that par is forced by geometry.
 
 ## Tests
 
