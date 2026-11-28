@@ -1,0 +1,74 @@
+# Last Echo
+
+A one-button platformer for iOS and Android where failure is progress: every
+failed attempt leaves a **solid echo** where it ended. Stand on echoes, bridge
+spikes with them, park them on pressure plates.
+
+> Prototype stage: 5 levels to validate the core mechanic.
+
+## Controls
+
+| Action | Touch | Keyboard |
+|---|---|---|
+| Jump (hold = higher) | tap anywhere | Space / W / ↑ |
+| Leave an echo here | **ECHO** button | E |
+| Restart level (clears echoes) | ↺ button | R |
+
+The runner moves right on its own and stops against walls.
+
+## Run it
+
+1. Install **Godot 4.4+** (standard build, GDScript only, no .NET needed).
+2. Open `project.godot` in Godot and press **F5**.
+
+## Project layout
+
+```
+scenes/main.tscn        entry scene (just hosts game.gd)
+scripts/game.gd         game loop, tick order, HUD, level flow
+scripts/player.gd       runner physics (coyote time, jump buffer, variable jump)
+scripts/echo.gd         solid echo + replay trail of a failed attempt
+scripts/level.gd        builds geometry and trigger rects from ASCII maps
+scripts/level_data.gd   the levels (ASCII, 32x18 tiles of 40 px)
+scripts/palette.gd      colours
+tests/playtest.gd       headless bot that beats every level at par
+```
+
+### Design notes
+
+- **Fixed tick order.** Only `game.gd` has a `_physics_process`. Every tick it
+  steps the player, records the position, steps the echoes, then checks the
+  triggers. Nothing depends on node processing order.
+- **Echo replay is playback, not re-simulation.** Each echo stores the recorded
+  positions of its attempt, so the trail looks the same on every device.
+- **Echoes become solid only once the player is clear of them**, so an echo at
+  the spawn point can't trap or launch the player.
+- **Triggers are plain `Rect2` checks** (spikes, plates, goal), not `Area2D`
+  signals, so they are evaluated at a known point in the tick.
+
+### Adding a level
+
+Add an entry to `scripts/level_data.gd`. Legend:
+`#` wall, `^` spikes, `S` start, `G` goal, `_` plate, `D` door (open while any
+plate is pressed). Every map must be 18 rows of 32 characters.
+
+Tuning reference: a full jump is about 109 px high (2.7 tiles) and about 145 px
+long; an echo is 36 px tall.
+
+## Tests
+
+```bash
+godot --headless --path . -s res://tests/playtest.gd
+```
+
+The bot plays every level with real physics and exits non-zero if a level
+can't be solved at par. Add a plan to `PLANS` for each new level.
+
+## Exporting to phones
+
+1. Godot → *Editor → Manage Export Templates* → download the templates.
+2. **Android:** set up the Android SDK and a debug keystore in *Editor Settings
+   → Export → Android*, then *Project → Export → Add… → Android*.
+3. **iOS:** needs a Mac with Xcode and an Apple Developer team ID.
+   *Project → Export → Add… → iOS* produces an Xcode project you build there
+   (or use a cloud macOS CI such as Codemagic).

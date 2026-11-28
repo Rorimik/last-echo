@@ -1,0 +1,7 @@
+.godot/
+*.import
+export/
+*.keystore
+*.apk
+*.aab
+*.ipa
