@@ -184,6 +184,89 @@ const PLANS := [
 		[["jump_blocked", 4], ["jump_blocked", 30], ["jump_blocked", 30], ["jump", 490, 30]],
 		[["jump", 490, 30], ["jump_blocked", 30]],
 	],
+	# ---- World 3 ----
+	# 3-1 Boing: the spring does the work
+	[[]],
+	# 3-2 Low Ceiling: die in the ceiling spikes, the echo falls onto the springs;
+	# then land on it from a long jump (you can't stop on a free-standing echo)
+	[
+		[],
+		[["jump", 275, 30], ["jump_on_echo", 0, 30]],
+	],
+	# 3-3 Springboard
+	[
+		[],
+		[["jump_on_echo", 0, 30]],
+	],
+	# 3-4 Cover Up
+	[
+		[],
+		[["jump", 195, 30], ["jump_on_echo", 0, 30]],
+	],
+	# 3-5 High Plate
+	[
+		[["echo_x", 460]],
+		[["jump_blocked", 30]],
+	],
+	# 3-6 Spring Step
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 4], ["jump_blocked", 30]],
+	],
+	# 3-7 Long Jump
+	[
+		[],
+		[["jump_on_echo", 0, 30]],
+		[["jump_on_echo", 0, 30], ["jump_on_echo", 1, 30]],
+	],
+	# 3-8 Second Wall
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 3-9 One Landing
+	[
+		[],
+		[["jump_on_echo", 0, 30]],
+	],
+	# 3-10 Pave the Way: a short hop off the first echo drops the second at the far end;
+	# then jump from the very end of the first echo to land on the second
+	[
+		[],
+		[["jump", 235, 30], ["jump_on_echo", 0, 4]],
+		[["jump", 235, 30], ["jump", 401, 30]],
+	],
+	# 3-11 Tower
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 3-12 Bounce Plate
+	[
+		[["echo_x", 460]],
+		[["jump_blocked", 30], ["echo_blocked"]],
+		[["jump_blocked", 30], ["jump_blocked", 4], ["jump_blocked", 30]],
+	],
+	# 3-13 Double Cover: land on each covering echo from a long jump, leave from its far end
+	[
+		[],
+		[["jump", 236, 30], ["jump", 401, 30]],
+		[["jump", 236, 30], ["jump", 401, 30], ["jump", 596, 30], ["jump", 761, 30]],
+	],
+	# 3-14 Stacked Switch
+	[
+		[["echo_blocked"]],
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump_blocked", 30], ["jump_blocked", 30]],
+	],
+	# 3-15 Rebound
+	[
+		[],
+		[["jump", 155, 30], ["jump", 321, 30], ["echo_x", 660]],
+		[["jump", 155, 30], ["jump", 321, 30], ["jump_blocked", 30]],
+	],
 ]
 
 var game

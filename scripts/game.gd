@@ -203,6 +203,19 @@ func _physics_process(delta: float) -> void:
 			die()
 			return
 
+	# Springs: an echo resting on one covers it; otherwise touching it while
+	# not moving up launches the player.
+	for i in level.spring_rects.size():
+		var spring := level.spring_rects[i]
+		var covered := false
+		for e in echoes:
+			if spring.grow(-2).intersects(e.rect()):
+				covered = true
+		if covered != level.spring_covered[i]:
+			level.spring_covered[i] = covered
+		if not covered and player.velocity.y >= 0.0 and spring.intersects(prect):
+			player.launch()
+
 	if player.position.y > FALL_LIMIT:
 		die()
 		return

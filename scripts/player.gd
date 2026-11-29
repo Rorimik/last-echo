@@ -10,11 +10,13 @@ const GRAVITY := 2000.0
 const MAX_FALL := 1200.0
 const JUMP_VELOCITY := 660.0   # full jump ~109 px (2.7 tiles)
 const JUMP_CUT := 420.0        # releasing early caps upward speed
+const SPRING_VELOCITY := 960.0 # spring launch ~221 px: clears 5 tiles, not 6
 const COYOTE_TIME := 0.08
 const JUMP_BUFFER := 0.12
 
 var _coyote := 0.0
 var _buffer := 0.0
+var _launched := false  # a spring launch ignores the early-release cut
 
 
 func _ready() -> void:
@@ -29,6 +31,15 @@ func _ready() -> void:
 func reset(at: Vector2) -> void:
 	position = at
 	velocity = Vector2.ZERO
+	_coyote = 0.0
+	_buffer = 0.0
+	_launched = false
+
+
+## Spring launch: applied after this tick's move, takes effect next tick.
+func launch() -> void:
+	velocity.y = -SPRING_VELOCITY
+	_launched = true
 	_coyote = 0.0
 	_buffer = 0.0
 
@@ -49,7 +60,9 @@ func step(delta: float, jump_pressed: bool, jump_held: bool) -> void:
 		_buffer = 0.0
 		_coyote = 0.0
 
-	if not jump_held and velocity.y < -JUMP_CUT:
+	if velocity.y >= 0.0:
+		_launched = false
+	if not jump_held and not _launched and velocity.y < -JUMP_CUT:
 		velocity.y = -JUMP_CUT
 
 	move_and_slide()

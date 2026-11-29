@@ -7,8 +7,9 @@ plates, or press ECHO in mid-air to drop one exactly where you want it.
 
 > Prototype stage. World 1 (First Echoes): 15 levels. World 2 (Fading Echoes):
 > 15 levels that add an echo limit per level: once it is reached, the oldest
-> echo fades and anything resting on it falls. Progress and best stars are
-> saved on the device.
+> echo fades and anything resting on it falls. World 3 (Bounce): 15 levels with
+> springs (a launch of about 5.5 tiles) and ceiling spikes; an echo resting on
+> a spring switches it off. Progress and best stars are saved on the device.
 
 ## Controls
 
@@ -59,8 +60,8 @@ tests/playtest.gd       headless bot that beats every level at par
 ### Adding a level
 
 Add an entry to `scripts/level_data.gd`. Legend:
-`#` wall, `^` spikes, `S` start, `G` goal, `_` plate, `D` door (open while
-every plate is held). Every map must be 18 rows of 32 characters. Give each
+`#` wall, `^` spikes, `v` ceiling spikes (hang from the tile above), `*` spring,
+`S` start, `G` goal, `_` plate, `D` door (open while every plate is held). Every map must be 18 rows of 32 characters. Give each
 level a unique `id` and never change it: it keys the save file. Optional
 `"limit": n` allows at most n echoes at once. Levels are grouped into worlds of
 `WORLD_SIZE` (15) in list order; world names live in `LevelData.WORLDS`.
@@ -72,7 +73,10 @@ Reach with a full jump (computed from the player constants, confirmed by the bot
 | Wall height | 2 tiles | 3 | 4 | 5 |
 | Spike strip width | 2 tiles | 3 (echo at its edge) | ~7 (bridge) | |
 
-Pick obstacle sizes from this table so that par is forced by geometry.
+Springs launch the player about 222 px (clears 5 tiles, not 6) and about 200 px
+forward. Ceiling spikes placed with `ceiling(row 9)` end 224 px above the floor:
+normal jumps (even from one or two echoes) pass under them, spring launches do
+not. Pick obstacle sizes from these numbers so that par is forced by geometry.
 
 ## Tests
 
