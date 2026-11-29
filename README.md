@@ -9,7 +9,10 @@ plates, or press ECHO in mid-air to drop one exactly where you want it.
 > 15 levels that add an echo limit per level: once it is reached, the oldest
 > echo fades and anything resting on it falls. World 3 (Bounce): 15 levels with
 > springs (a launch of about 5.5 tiles) and ceiling spikes; an echo resting on
-> a spring switches it off. Progress and best stars are saved on the device.
+> a spring switches it off. World 4 (Living Echoes): first 5 levels; echoes
+> replay your moves every attempt and you can ride them (jump off at the top of
+> their jump to get ~265 px instead of 114). Progress and best stars are saved
+> on the device.
 
 ## Controls
 
@@ -52,6 +55,12 @@ tests/playtest.gd       headless bot that beats every level at par
   drops every echo onto the highest wall, door or echo below it, lowest first,
   so stacks collapse correctly when the echo underneath fades. Only the drawing
   animates the fall.
+- **Living echoes replay positions, not physics.** Each tick `Echo.advance()`
+  moves a living echo to where the player was on that tick of its attempt,
+  before the player steps; if the player stood on it last tick, the vertical
+  part of that move is added to the player (both run right at the same speed,
+  so only lifts and drops need carrying). After its path ends the echo drops to
+  the same resting place a still echo would have.
 - **Echoes become solid only once the player is clear of them**, so an echo at
   the spawn point can't trap or launch the player.
 - **Triggers are plain `Rect2` checks** (spikes, plates, goal), not `Area2D`
@@ -63,7 +72,8 @@ Add an entry to `scripts/level_data.gd`. Legend:
 `#` wall, `^` spikes, `v` ceiling spikes (hang from the tile above), `*` spring,
 `S` start, `G` goal, `_` plate, `D` door (open while every plate is held). Every map must be 18 rows of 32 characters. Give each
 level a unique `id` and never change it: it keys the save file. Optional
-`"limit": n` allows at most n echoes at once. Levels are grouped into worlds of
+`"limit": n` allows at most n echoes at once; `"living": true` makes echoes
+replay their attempt (World 4). Levels are grouped into worlds of
 `WORLD_SIZE` (15) in list order; world names live in `LevelData.WORLDS`.
 
 Reach with a full jump (computed from the player constants, confirmed by the bot):

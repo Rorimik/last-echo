@@ -23,6 +23,8 @@ var level: Level
 var player: Player
 var echoes: Array[Echo] = []
 var recording := PackedVector2Array()
+## The living echo the player stood on last tick, if any: it carries the player.
+var _riding: Echo
 
 # Input is latched between frames and consumed on the next physics tick.
 var _jump_pressed := false
@@ -113,8 +115,9 @@ func start_attempt() -> void:
 	player.show()
 	recording = PackedVector2Array()
 	_jump_pressed = false
+	_riding = null
 	for e in echoes:
-		e.restart()
+		e.restart(level.spawn)
 	level.door_open = false
 	state = State.PLAYING
 	_update_title()
@@ -131,7 +134,7 @@ func die() -> void:
 	var echo := Echo.new()
 	add_child(echo)
 	move_child(echo, level.get_index() + 1)  # draw behind the player
-	echo.setup(player.position, recording)
+	echo.setup(player.position, recording, LevelData.LEVELS[level_index].get("living", false))
 	echoes.append(echo)
 	_settle_echoes()
 	for i in echoes.size():
@@ -179,21 +182,36 @@ func _physics_process(delta: float) -> void:
 	if state != State.PLAYING:
 		return
 
+	# Living echoes move first; one the player stands on lifts or lowers them.
+	# Only the vertical part carries over: both run right at the same speed.
+	for e in echoes:
+		var moved := e.advance()
+		if e == _riding:
+			player.position.y += moved.y
+
 	var pressed := _jump_pressed
 	_jump_pressed = false
 	player.step(delta, pressed, _jump_held)
 	recording.append(player.position)
 
+	_riding = null
+	for i in player.get_slide_collision_count():
+		var hit := player.get_slide_collision(i)
+		if hit.get_normal().y < -0.7:
+			for e in echoes:
+				if e.living and hit.get_collider() == e.body:
+					_riding = e
+
 	var prect := player.rect()
 	for e in echoes:
-		e.step(prect)
+		e.update_solid(prect)
 
 	# Doors open while every plate is held down by the player or a solid echo.
 	var all_down := not level.plate_rects.is_empty()
 	for plate in level.plate_rects:
 		var down := plate.intersects(prect)
 		for e in echoes:
-			if e.solid and plate.intersects(e.rect()):
+			if plate.intersects(e.current_rect()):
 				down = true
 		all_down = all_down and down
 	level.door_open = all_down
@@ -209,7 +227,7 @@ func _physics_process(delta: float) -> void:
 		var spring := level.spring_rects[i]
 		var covered := false
 		for e in echoes:
-			if spring.grow(-2).intersects(e.rect()):
+			if spring.grow(-2).intersects(e.current_rect()):
 				covered = true
 		if covered != level.spring_covered[i]:
 			level.spring_covered[i] = covered

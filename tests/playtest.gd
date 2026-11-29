@@ -8,6 +8,7 @@
 ##   ["echo_blocked"]         press ECHO once the player is stuck against something
 ##   ["echo_x", x]            press ECHO when centre x >= x and standing on something
 ##   ["echo_air_x", x]        press ECHO when centre x >= x while in the air
+##   ["jump_above", y, hold]  jump once standing with centre y <= y (riding a living echo up)
 extends SceneTree
 
 const PLANS := [
@@ -267,6 +268,34 @@ const PLANS := [
 		[["jump", 155, 30], ["jump", 321, 30], ["echo_x", 660]],
 		[["jump", 155, 30], ["jump", 321, 30], ["jump_blocked", 30]],
 	],
+	# ---- World 4 ----
+	# 4-1 Piggyback: jump at the wall and fail; next time ride that jump
+	[
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump", 101, 30], ["jump_above", 500, 30]],
+	],
+	# 4-2 Sky High: jump off near the top of the echo's jump
+	[
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump", 101, 30], ["jump_above", 480, 30]],
+	],
+	# 4-3 Spring Ride
+	[
+		[["echo_blocked"]],
+		[["jump", 101, 30], ["jump_above", 400, 30]],
+	],
+	# 4-4 Elevator Plate
+	[
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump", 101, 30], ["jump_above", 480, 30], ["echo_x", 540]],
+		[["jump", 101, 30], ["jump_above", 480, 30]],
+	],
+	# 4-5 Relay
+	[
+		[["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump", 101, 30], ["jump_above", 500, 30], ["jump_blocked", 30], ["echo_blocked_after_jump"]],
+		[["jump", 101, 30], ["jump_above", 500, 30], ["jump", 700, 30], ["jump_above", 500, 30]],
+	],
 ]
 
 var game
@@ -365,6 +394,8 @@ func _drive() -> void:
 			fire = stuck > 3 and p.is_on_floor()
 		"echo_x":
 			fire = p.position.x >= e[1] and p.is_on_floor()
+		"jump_above":
+			fire = p.position.y <= e[1] and p.is_on_floor()
 		"echo_air_x":
 			fire = p.position.x >= e[1] and not p.is_on_floor()
 	if not fire:
